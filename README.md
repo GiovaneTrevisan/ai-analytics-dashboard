@@ -1,13 +1,13 @@
 # AI Analytics Dashboard
 
 ## Project Overview
-The AI Analytics Dashboard is a full-stack data analytics and AI automation platform. It is designed to automatically collect financial data from external APIs (such as Yahoo Finance), process the data using Python and Pandas, store the historical and analytical data in PostgreSQL, and present the insights using a Power BI dashboard. Additionally, the project utilizes the OpenAI API to automatically generate business insights and summaries based on the processed data.
+The AI Analytics Dashboard is a full-stack data analytics and AI automation platform. It is designed to automatically collect financial data from external APIs (Yahoo Finance), process the data using Python and Pandas, store the historical and analytical data in PostgreSQL, and present the insights using a Power BI dashboard. Additionally, the project utilizes **Google Gemini AI** to automatically generate business insights and summaries based on the processed data.
 
 ## Technologies Used
 - **Backend:** Python 3.12+, FastAPI, SQLAlchemy, Pydantic, Pandas, Requests, Psycopg2
 - **Database:** PostgreSQL
 - **Automation:** APScheduler
-- **AI Integration:** OpenAI API
+- **AI Integration:** Google Gemini API
 - **Dashboard:** Power BI
 - **Infrastructure:** Docker, Docker Compose, Git
 
@@ -23,12 +23,13 @@ PostgreSQL Database
       ↓
 Power BI Dashboard
       ↓
-AI Insight Generator
+AI Insight Generator (Gemini)
       ↓
 Reports / APIs
 ```
 
 ## Setup Instructions
+
 1. **Clone the repository:**
    ```bash
    git clone <repository_url>
@@ -36,64 +37,58 @@ Reports / APIs
    ```
 
 2. **Set up Environment Variables:**
-   Copy `.env.example` to `.env` (or create a `.env` file) and fill in your credentials.
+   Create a `.env` file at the root of the project (or modify the existing one) with the following keys:
+   ```env
+   # API Settings
+   API_ENV=development
 
-3. **Start the Database:**
-   ```bash
-   docker-compose up -d db
+   # PostgreSQL Database
+   POSTGRES_USER=analytics_user
+   POSTGRES_PASSWORD=analytics_password
+   POSTGRES_DB=analytics_db
+   POSTGRES_HOST=db
+   POSTGRES_PORT=5432
+   DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+
+   # Gemini Settings
+   GEMINI_API_KEY=your_gemini_api_key_here
    ```
 
-4. **Set up Python Virtual Environment:**
+3. **Start the Application using Docker:**
+   We use Docker Compose to spin up both the database and the backend simultaneously.
    ```bash
-   cd backend
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   pip install -r requirements.txt
+   docker-compose up -d --build
    ```
 
-5. **Run the Backend Server:**
-   ```bash
-   uvicorn main:app --reload
-   ```
+## Using the Application
 
-## Environment Variables
-The application requires a `.env` file at the root of the project with the following keys:
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `POSTGRES_DB`
-- `POSTGRES_HOST`
-- `POSTGRES_PORT`
-- `DATABASE_URL`
-- `OPENAI_API_KEY`
+### 1. Manual Data Collection Trigger
+By default, the automation scheduler fetches data and generates insights every day at 18:00. However, you can force an immediate update by calling the API endpoint:
+```bash
+curl -X 'POST' 'http://localhost:8000/api/v1/trigger-update'
+```
+*(You can also test this via Swagger UI)*
 
-## API Documentation
+### 2. Connecting to Power BI
+The PostgreSQL database is exposed on your local machine on port **5433** to avoid conflicts with local database installations.
+To connect Power BI:
+- **Server:** `localhost:5433`
+- **Database:** `analytics_db`
+- **User:** `analytics_user`
+- **Password:** `analytics_password`
+
+### 3. API Documentation
 Once the FastAPI backend is running, the interactive API documentation (Swagger UI) can be accessed at:
 - http://localhost:8000/docs
 
 ## Features
 - **ETL Pipeline:** Fetches raw financial data, processes it with Pandas, and stores it in a structured format in PostgreSQL.
-- **REST APIs:** Structured endpoints to interact with the analytics data.
-- **AI Automation:** Uses LLMs to explain trends and generate actionable business insights.
+- **REST APIs:** Structured endpoints to interact with the analytics data and trigger pipelines.
+- **AI Automation:** Uses Google Gemini to explain trends and generate actionable business insights.
 - **Data Visualization:** Ready to be connected to Power BI for rich dashboards.
-
-## Deployment
-The backend and database are fully containerized and can be deployed easily on platforms like Render, Railway, AWS ECS, or DigitalOcean.
-
-### Suggested Platforms
-- **Database:** Render, Supabase, or AWS RDS for managed PostgreSQL.
-- **Backend:** Railway or Render using Docker deployment.
-
-### Deployment Steps (Railway Example)
-1. Fork and push this repository to GitHub.
-2. Log into [Railway](https://railway.app/).
-3. Create a new PostgreSQL Database service.
-4. Create a new GitHub repo service and select this project.
-5. In the service settings, add the required environment variables:
-   - `DATABASE_URL` (Use the internal connection string provided by Railway's DB service)
-   - `OPENAI_API_KEY`
-6. Railway will automatically build the `Dockerfile` in the `backend` directory and deploy the API.
+- **Dockerized Environment:** The entire application runs isolated in containers.
 
 ## Future Improvements
 - Add an interactive web frontend using React.
 - Implement more advanced ML models for anomaly detection.
-- Containerize the entire backend using Docker.
+- Add user authentication to the API endpoints.
